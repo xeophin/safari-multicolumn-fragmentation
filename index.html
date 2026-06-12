@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Safari Bug: Grid + Subgrid inside Multicolumn</title>
+	<style>
+		*,
+		*::before,
+		*::after {
+			box-sizing: border-box;
+		}
+
+		body {
+			font-family: system-ui, -apple-system, sans-serif;
+			max-width: 960px;
+			margin: 2rem auto;
+			padding: 0 1rem;
+			color: #1a1a1a;
+			background: #f8f8f8;
+		}
+
+		h1 {
+			font-size: 1.25rem;
+		}
+
+		p {
+			line-height: 1.5;
+		}
+
+		code {
+			background: #e8e8e8;
+			padding: 0.1em 0.35em;
+			border-radius: 3px;
+			font-size: 0.9em;
+		}
+
+		/* ── Multicolumn container ── */
+		.multicol {
+			column-width: 15rem; /* auto column count based on max column width */
+			column-gap: 1.5rem;
+			column-rule: 1px solid #ccc;
+
+			/* allow manual resizing to see how columns reflow */
+			resize: horizontal;
+			overflow: auto;
+
+			border: 2px dashed #999;
+			padding: 1rem;
+			min-height: 8rem;
+
+
+			&.balanced {
+				column-fill: balance;
+			}
+		}
+
+		/* ── Grid inside the multicolumn ── */
+		.grid {
+			display: grid;
+			grid-template-columns: auto auto auto;
+			gap: 0.5rem 1rem;
+
+
+			/* ── Each card spans all 3 grid columns and uses subgrid ── */
+
+			.card {
+				grid-column: 1 / -1;
+
+				display: grid;
+				grid-template-columns: subgrid;
+				align-items: baseline;
+
+				padding: 0.5rem 0;
+				border-bottom: 1px solid #e0e0e0;
+
+				.break-inside & {
+					break-inside: avoid;
+				}
+
+				.forced-break &:nth-child(3n) {
+					break-after: always;
+				}
+			}
+		}
+
+		.card:last-child {
+			border-bottom: none;
+		}
+
+		.card-label {
+			font-weight: 600;
+			color: #333;
+		}
+
+		.card-value {
+			color: #555;
+		}
+
+		.card-unit {
+			text-align: right;
+			font-size: 0.85em;
+			color: #888;
+		}
+
+		.no-grid {
+			.card {
+				display: grid;
+				grid-template-columns: auto auto auto;
+				align-items: baseline;
+				padding: 0.5rem 0;
+				border-bottom: 1px solid #e0e0e0;
+
+				&:last-child {
+					border-bottom: none;
+				}
+			}
+		}
+
+		.multicol {
+      > .card {
+
+        display: grid;
+        grid-template-columns: auto auto auto;
+        align-items: baseline;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #e0e0e0;
+
+        &:last-child {
+          border-bottom: none;
+        }
+
+      }
+
+      &.break-inside {
+        > .card {
+          break-inside: avoid;
+        }
+      }
+    }
+	</style>
+</head>
+<body>
+<h1>Safari Bug: Grid + Subgrid inside Multicolumn</h1>
+<p>
+	The container below uses <code>column-width</code> for automatic multicolumn layout.
+	Inside it, a <code>display: grid</code> block defines three columns, and each child
+	uses <code>grid-template-columns: subgrid</code> to align its contents across the
+	shared column tracks. Drag the bottom-right corner to resize.
+</p>
+<p>
+	In Safari, the grid items may fragment incorrectly across column boundaries. Compare with Chrome / Firefox for
+	expected rendering.
+</p>
+
+<div class="multicol">
+	<div class="grid">
+		<!-- 7 items (prime  number, so we never get even columns) -->
+		<div class="card">
+			<span class="card-label">Altitude</span>
+			<span class="card-value">8 848</span>
+			<span class="card-unit">m</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Temperature</span>
+			<span class="card-value">−36</span>
+			<span class="card-unit">°C</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Wind speed</span>
+			<span class="card-value">160</span>
+			<span class="card-unit">km/h</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Pressure</span>
+			<span class="card-value">337</span>
+			<span class="card-unit">hPa</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Oxygen</span>
+			<span class="card-value">7.1</span>
+			<span class="card-unit">%</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Visibility</span>
+			<span class="card-value">12</span>
+			<span class="card-unit">km</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">UV Index</span>
+			<span class="card-value">14</span>
+			<span class="card-unit">idx</span>
+		</div>
+	</div>
+</div>
+
+<h2>Possible Remedies Tested</h2>
+<h3><code>column-fill: balance</code></h3>
+<div class="multicol balanced">
+	<div class="grid">
+		<div class="card">
+			<span class="card-label">Altitude</span>
+			<span class="card-value">8 848</span>
+			<span class="card-unit">m</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Temperature</span>
+			<span class="card-value">−36</span>
+			<span class="card-unit">°C</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Wind speed</span>
+			<span class="card-value">160</span>
+			<span class="card-unit">km/h</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Pressure</span>
+			<span class="card-value">337</span>
+			<span class="card-unit">hPa</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Oxygen</span>
+			<span class="card-value">7.1</span>
+			<span class="card-unit">%</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Visibility</span>
+			<span class="card-value">12</span>
+			<span class="card-unit">km</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">UV Index</span>
+			<span class="card-value">14</span>
+			<span class="card-unit">idx</span>
+		</div>
+	</div>
+</div>
+
+<h3><code>break-inside: avoid</code></h3>
+<div class="multicol break-inside">
+	<div class="grid">
+		<div class="card">
+			<span class="card-label">Altitude</span>
+			<span class="card-value">8 848</span>
+			<span class="card-unit">m</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Temperature</span>
+			<span class="card-value">−36</span>
+			<span class="card-unit">°C</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Wind speed</span>
+			<span class="card-value">160</span>
+			<span class="card-unit">km/h</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Pressure</span>
+			<span class="card-value">337</span>
+			<span class="card-unit">hPa</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Oxygen</span>
+			<span class="card-value">7.1</span>
+			<span class="card-unit">%</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Visibility</span>
+			<span class="card-value">12</span>
+			<span class="card-unit">km</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">UV Index</span>
+			<span class="card-value">14</span>
+			<span class="card-unit">idx</span>
+		</div>
+	</div>
+</div>
+
+
+<h3>Just … force a break after a certain amount of items? </h3>
+<p>I guess you could use the container width and then use that to just brute-force a break after a certain number of
+	items …</p>
+<p>… however Safari breaks that, too.</p>
+<div class="multicol forced-break">
+	<div class="grid">
+		<div class="card">
+			<span class="card-label">Altitude</span>
+			<span class="card-value">8 848</span>
+			<span class="card-unit">m</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Temperature</span>
+			<span class="card-value">−36</span>
+			<span class="card-unit">°C</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Wind speed</span>
+			<span class="card-value">160</span>
+			<span class="card-unit">km/h</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Pressure</span>
+			<span class="card-value">337</span>
+			<span class="card-unit">hPa</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Oxygen</span>
+			<span class="card-value">7.1</span>
+			<span class="card-unit">%</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Visibility</span>
+			<span class="card-value">12</span>
+			<span class="card-unit">km</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">UV Index</span>
+			<span class="card-value">14</span>
+			<span class="card-unit">idx</span>
+		</div>
+	</div>
+</div>
+
+<h2>Without Grid & Subgrid</h2>
+<p>But there's still another container layered between the columns and the cards.</p>
+
+<div class="multicol">
+	<div class="no-grid">
+		<div class="card">
+			<span class="card-label">Altitude</span>
+			<span class="card-value">8 848</span>
+			<span class="card-unit">m</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Temperature</span>
+			<span class="card-value">−36</span>
+			<span class="card-unit">°C</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Wind speed</span>
+			<span class="card-value">160</span>
+			<span class="card-unit">km/h</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Pressure</span>
+			<span class="card-value">337</span>
+			<span class="card-unit">hPa</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Oxygen</span>
+			<span class="card-value">7.1</span>
+			<span class="card-unit">%</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">Visibility</span>
+			<span class="card-value">12</span>
+			<span class="card-unit">km</span>
+		</div>
+
+		<div class="card">
+			<span class="card-label">UV Index</span>
+			<span class="card-value">14</span>
+			<span class="card-unit">idx</span>
+		</div>
+	</div>
+</div>
+
+<h2>No intervening container</h2>
+
+<div class="multicol">
+	<div class="card">
+		<span class="card-label">Altitude</span>
+		<span class="card-value">8 848</span>
+		<span class="card-unit">m</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">Temperature</span>
+		<span class="card-value">−36</span>
+		<span class="card-unit">°C</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">Wind speed</span>
+		<span class="card-value">160</span>
+		<span class="card-unit">km/h</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">Pressure</span>
+		<span class="card-value">337</span>
+		<span class="card-unit">hPa</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">Oxygen</span>
+		<span class="card-value">7.1</span>
+		<span class="card-unit">%</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">Visibility</span>
+		<span class="card-value">12</span>
+		<span class="card-unit">km</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">UV Index</span>
+		<span class="card-value">14</span>
+		<span class="card-unit">idx</span>
+	</div>
+</div>
+
+<h3><code>break-inside: avoid</code></h3>
+<p>This seems to work. However Chrome and Firefox behave like that «out of the box».</p>
+<div class="multicol break-inside">
+	<div class="card">
+		<span class="card-label">Altitude</span>
+		<span class="card-value">8 848</span>
+		<span class="card-unit">m</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">Temperature</span>
+		<span class="card-value">−36</span>
+		<span class="card-unit">°C</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">Wind speed</span>
+		<span class="card-value">160</span>
+		<span class="card-unit">km/h</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">Pressure</span>
+		<span class="card-value">337</span>
+		<span class="card-unit">hPa</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">Oxygen</span>
+		<span class="card-value">7.1</span>
+		<span class="card-unit">%</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">Visibility</span>
+		<span class="card-value">12</span>
+		<span class="card-unit">km</span>
+	</div>
+
+	<div class="card">
+		<span class="card-label">UV Index</span>
+		<span class="card-value">14</span>
+		<span class="card-unit">idx</span>
+	</div>
+</div>
+
+
+<p>At least Safari gets the column rules right when changing the container size, as opposed to Chrome ;)</p>
+
+</body>
+</html>
